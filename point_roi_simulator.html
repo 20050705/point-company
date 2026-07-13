@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>加盟店ポイント施策 ROIシミュレーター</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap');
+  :root {
+    --bg:#f5f3ef;--surface:#fdfcfa;--surface2:#f8f6f2;--border:#ddd9d0;
+    --text-primary:#1c1a17;--text-secondary:#5c5448;--text-muted:#a09880;
+    --accent:#2c5282;--accent-light:#ebf1fa;
+    --green:#1a6645;--green-bg:#f0faf4;--green-border:#a8d9be;
+    --red:#b91c1c;--red-bg:#fef5f5;--red-border:#f5b8b8;
+    --orange:#b45309;--orange-bg:#fef9ee;--orange-border:#f5d998;
+    --serif:'Noto Serif JP',serif;
+    --mono:'DM Mono','IBM Plex Mono',monospace;
+    --sans:'Noto Sans JP',sans-serif;
+    --radius:8px;
+    --shadow:0 1px 4px rgba(0,0,0,0.06),0 4px 20px rgba(0,0,0,0.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text-primary);font-size:14px;line-height:1.75;padding-bottom:60px;-webkit-font-smoothing:antialiased}
+
+  header{background:#1c1a17;color:#fff;padding:20px 36px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,0.22);border-bottom:1px solid rgba(255,255,255,.06)}
+  header h1{font-family:var(--serif);font-size:17px;font-weight:500;letter-spacing:.04em}
+  header p{font-size:11px;color:rgba(255,255,255,.42);margin-top:2px;letter-spacing:.03em}
+
+  /* ── 業種切替ボタン ── */
+  .seg-wrap{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .seg-label{font-family:var(--serif);font-size:10px;color:rgba(255,255,255,.38);white-space:nowrap;letter-spacing:.08em}
+  .seg{display:flex;background:rgba(255,255,255,.1);border-radius:8px;padding:3px}
+  .seg-btn{padding:6px 20px;border:none;border-radius:6px;font-family:var(--serif);font-size:12px;font-weight:700;cursor:pointer;color:rgba(255,255,255,.55);background:transparent;transition:all .15s;white-space:nowrap;letter-spacing:.04em}
+  .seg-btn.active{background:#fff;color:var(--text-primary);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  .seg-btn:hover:not(.active){color:#fff;background:rgba(255,255,255,.15)}
+
+  .container{max-width:1280px;margin:0 auto;padding:24px}
+
+  .section-label{font-family:var(--serif);font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--text-secondary);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 28px;margin-bottom:22px}
+
+  .input-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+  .input-group{display:flex;flex-direction:column;gap:5px}
+  .input-group label{font-family:var(--serif);font-size:11px;font-weight:500;color:var(--text-secondary);letter-spacing:.04em}
+  .input-wrap{position:relative;display:flex;align-items:center}
+  .input-wrap input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text-primary);background:var(--surface2);outline:none;transition:border-color .15s,box-shadow .15s;letter-spacing:.02em}
+  .input-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1);background:#fff}
+  .input-wrap .unit{position:absolute;right:10px;font-size:12px;color:var(--text-muted);pointer-events:none}
+  .field-hint{font-family:var(--serif);font-size:11px;color:var(--text-muted);margin-top:5px;line-height:1.7;letter-spacing:.02em}
+  .auto-badge{font-family:var(--mono);font-size:9px;background:#e9effc;color:#3730a3;padding:2px 6px;border-radius:3px;font-weight:500;margin-left:4px;letter-spacing:.04em}
+
+  /* summary */
+  .summary-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
+  .summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .summary-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent)}
+  .summary-card.green::before{background:var(--green)}.summary-card.red::before{background:var(--red)}.summary-card.orange::before{background:var(--orange)}
+  .summary-card .s-label{font-family:var(--serif);font-size:10px;font-weight:500;letter-spacing:.06em;color:var(--text-muted);margin-bottom:8px}
+  .summary-card .s-value{font-family:var(--mono);font-size:21px;font-weight:500;line-height:1;color:var(--text-primary);letter-spacing:-.01em}
+  .summary-card .s-value.green{color:var(--green)}.summary-card .s-value.red{color:var(--red)}.summary-card .s-value.orange{color:var(--orange)}
+  .summary-card .s-sub{font-family:var(--serif);font-size:10px;color:var(--text-muted);margin-top:5px;letter-spacing:.02em}
+  .verdict-card{background:var(--green-bg);border:1px solid var(--green-border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
+  .verdict-card.red-v{background:var(--red-bg);border-color:var(--red-border)}
+  .verdict-card .v-icon{font-size:24px}.verdict-card .v-text{font-size:16px;font-weight:800;color:var(--green);letter-spacing:.05em}
+  .verdict-card.red-v .v-text{color:var(--red)}.verdict-card .v-sub{font-size:10px;color:var(--text-muted)}
+  .bep-bar-wrap{background:var(--surface2);border-radius:4px;height:8px;overflow:hidden;margin-top:6px}
+  .bep-bar{height:100%;border-radius:4px;transition:width .4s ease}
+
+  /* table */
+  .table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);margin-bottom:20px}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface)}
+  thead tr{background:var(--surface2);border-bottom:1px solid var(--border)}
+  th{padding:11px 14px;text-align:right;font-family:var(--serif);font-size:10px;font-weight:500;letter-spacing:.05em;color:var(--text-muted);border-bottom:1px solid var(--border);white-space:nowrap}
+  th:first-child{text-align:left}
+  td{padding:11px 14px;text-align:right;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:12px;font-weight:400;color:var(--text-primary);white-space:nowrap;letter-spacing:.01em}
+  td:first-child{text-align:left;font-family:var(--serif);font-weight:500;font-size:13px;letter-spacing:.02em}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#f8f6f2}
+  .tag{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:3px;font-size:10px;font-weight:500;font-family:var(--serif);letter-spacing:.04em}
+  .tag.green{background:var(--green-bg);color:var(--green)}.tag.red{background:var(--red-bg);color:var(--red)}.tag.orange{background:var(--orange-bg);color:var(--orange)}
+  td.green{color:var(--green);font-weight:600}td.red{color:var(--red);font-weight:600}
+  tr.total-row td{background:var(--surface2);font-weight:600;border-top:2px solid var(--border)}
+  .highlight-row td{background:#f0fdf4!important}
+
+  /* measure inputs */
+  .measure-input{padding:5px 7px;border:1px solid var(--border);border-radius:5px;font-family:var(--mono);font-size:12px;font-weight:400;color:var(--text-primary);background:var(--surface2);outline:none;text-align:right;transition:border-color .15s;width:100%;letter-spacing:.01em}
+  .measure-input:focus{border-color:var(--accent);background:#fff}
+  .measure-name-input{font-family:var(--serif)!important;text-align:left!important;width:100%;font-size:12px!important}
+
+  /* add/delete row controls */
+  .add-row-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;margin-top:10px;border:1px dashed var(--border);border-radius:var(--radius);background:transparent;color:var(--text-muted);font-family:var(--serif);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;letter-spacing:.04em}
+  .add-row-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+  .del-btn{background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:15px;padding:2px 6px;border-radius:4px;transition:color .12s,background .12s;line-height:1}
+  .del-btn:hover{color:var(--red);background:var(--red-bg)}
+
+  /* type toggle */
+  .type-toggle{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden;width:fit-content}
+  .type-btn{padding:4px 10px;border:none;background:transparent;font-family:var(--mono);font-size:10px;font-weight:500;cursor:pointer;color:var(--text-muted);transition:all .12s;letter-spacing:.03em}
+  .type-btn.active{background:var(--accent);color:#fff}
+
+
+
+  .note-card{background:#fffbe6;border:1px solid #ffe082;border-radius:var(--radius);padding:18px 22px;margin-top:24px}
+  .note-card h3{font-family:var(--serif);font-size:11px;font-weight:700;color:#92400e;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+  .note-card ul{padding-left:18px}
+  .note-card li{font-family:var(--serif);font-size:12px;color:#78350f;margin-bottom:5px;line-height:1.8;letter-spacing:.02em}
+  ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+  /* share button */
+  .share-btn{display:flex;align-items:center;gap:7px;padding:8px 16px;border:1px solid rgba(255,255,255,.18);border-radius:7px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);font-family:var(--serif);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;letter-spacing:.03em;white-space:nowrap;margin-left:12px}
+  .share-btn:hover{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.3)}
+  .share-btn svg{flex-shrink:0;opacity:.7}
+  .share-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(12px);background:#1c1a17;color:#fff;font-family:var(--serif);font-size:12px;padding:10px 20px;border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:999;letter-spacing:.03em}
+  .share-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>加盟店ポイント施策 ROIシミュレーター</h1>
+    <p>施策ごとの費用対効果・損益分岐・利益インパクトをリアルタイムで算出</p>
+  </div>
+  <div class="seg-wrap">
+    <span class="seg-label">業種</span>
+    <div class="seg">
+      <button class="seg-btn active" onclick="setCategory('kaitori')">買取</button>
+      <button class="seg-btn" onclick="setCategory('fuyo')">不用品</button>
+      <button class="seg-btn" onclick="setCategory('osouji')">おそうじ</button>
+      <button class="seg-btn" onclick="setCategory('gaiheki')">外壁</button>
+      <button class="seg-btn" onclick="setCategory('sentei')">剪定</button>
+    </div>
+  </div>
+  <button class="share-btn" onclick="copyShareUrl()">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="3" r="1.8"/><circle cx="3" cy="8" r="1.8"/><circle cx="12" cy="13" r="1.8"/><path d="M4.8 9l5.4 3M10.2 4L4.8 7"/></svg>
+    共有リンクをコピー
+  </button>
+</header>
+<div class="share-toast" id="share-toast">🔗 リンクをコピーしました！</div>
+
+<div class="container">
+
+  <div class="section-label">基本条件入力</div>
+  <div class="card">
+    <div class="input-grid">
+      <div class="input-group">
+        <label>初回配信売上</label>
+        <div class="input-wrap">
+          <input type="number" id="initialSales" value="3500000" min="0" step="10000">
+          <span class="unit">円</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>粗利率</label>
+        <div class="input-wrap">
+          <input type="number" id="grossMarginRate" value="40" min="0" max="100" step="1">
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>想定継続率改善</label>
+        <div class="input-wrap">
+          <input type="number" id="retentionImprovement" value="10" min="0" max="100" step="0.5">
+          <span class="unit">%</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>1ポイント単価</label>
+        <div class="input-wrap">
+          <input type="number" id="pointValue" value="1" min="0.1" step="0.1">
+          <span class="unit">円</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>ポイント原資上限率</label>
+        <div class="input-wrap">
+          <input type="number" id="pointBudgetLimit" value="30" min="0" max="100" step="1">
+          <span class="unit">%</span>
+        </div>
+        <div class="field-hint">継続率改善で増えた粗利のうち、ポイントに使ってよい上限割合。粗利増カードに「原資上限額」として表示されます。</div>
+      </div>
+      <div class="input-group">
+        <label>4ヶ月目以降の利用金額 <span class="auto-badge">自動</span></label>
+        <div class="input-wrap" style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:9px 12px;gap:6px;">
+          <span id="usageAmount4m-display" style="flex:1;font-family:var(--mono);font-size:14px;font-weight:600;color:var(--text-secondary);">—</span>
+          <span style="font-size:12px;color:var(--text-muted);">円</span>
+        </div>
+        <div class="field-hint">初回配信売上 × 想定継続率改善で自動計算。利用額還元施策のポイント消費計算に使用します。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">シミュレーション結果サマリー</div>
+  <div class="summary-grid">
+    <div class="summary-card" id="sc-pointCost">
+      <div class="s-label">月間ポイント消費額</div>
+      <div class="s-value" id="sv-pointCost">—</div>
+      <div class="s-sub">施策合計コスト</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">売上増（想定）</div>
+      <div class="s-value" id="sv-salesIncrease">—</div>
+      <div class="s-sub">継続率改善による</div>
+    </div>
+    <div class="summary-card" id="sc-grossIncrease">
+      <div class="s-label">粗利増（想定）</div>
+      <div class="s-value" id="sv-grossIncrease">—</div>
+      <div class="s-sub" id="gross-sub">継続率改善による</div>
+    </div>
+    <div class="summary-card" id="sc-profitIncrease">
+      <div class="s-label">ポイント消費後の利益増</div>
+      <div class="s-value" id="sv-profitIncrease">—</div>
+      <div class="s-sub">粗利増 − ポイント消費額</div>
+    </div>
+    <div class="summary-card">
+      <div class="s-label">損益分岐継続率</div>
+      <div class="s-value" id="sv-bep">—</div>
+      <div class="s-sub">この改善率以上で黒字化</div>
+      <div class="bep-bar-wrap"><div class="bep-bar" id="bep-bar" style="width:0%;background:var(--accent)"></div></div>
+    </div>
+    <div class="verdict-card" id="sc-verdict">
+      <div class="v-icon" id="v-icon">—</div>
+      <div class="v-text" id="v-text">—</div>
+      <div class="v-sub" id="v-sub">—</div>
+    </div>
+  </div>
+
+  <div class="section-label">施策別 入力・ROI分析</div>
+  <div class="table-wrap">
+    <table id="measuresTable">
+      <thead>
+        <tr>
+          <th style="min-width:140px">施策名</th>
+          <th>種別</th>
+          <th>ポイント / 還元率</th>
+          <th>月間件数</th>
+          <th>継続改善寄与</th>
+          <th>ポイント消費額</th>
+          <th>粗利増（寄与分）</th>
+          <th>差引利益</th>
+          <th>ROI</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="measuresBody"></tbody>
+      <tfoot>
+        <tr class="total-row">
+          <td>合計</td><td>—</td><td>—</td><td>—</td>
+          <td id="tot-contrib">—</td>
+          <td id="tot-cost">—</td>
+          <td id="tot-gross">—</td>
+          <td id="tot-profit">—</td>
+          <td id="tot-roi">—</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <button class="add-row-btn" onclick="addMeasureRow()">＋ 施策を追加</button>
+
+  <div class="section-label" style="margin-top:24px">継続率改善別シミュレーション</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>継続率改善</th><th>売上増</th><th>粗利増</th><th>ポイント消費額</th><th>会社利益増</th><th>黒字／赤字</th>
+        </tr>
+      </thead>
+      <tbody id="retentionSimBody"></tbody>
+    </table>
+  </div>
+
+  
+  <div class="note-card">
+    <h3>⚠ シミュレーター利用上の注意</h3>
+    <ul>
+      <li>このシミュレーターは、ポイント施策による継続率改善がどれくらい会社利益に影響するかを見るためのものです。</li>
+      <li>会社利益増は「継続率改善による粗利増 − ポイント消費額」で計算しています。</li>
+      <li>実際の純利益を見る場合は、人件費・広告費・システム費・CS対応コストなども別途差し引く必要があります。</li>
+      <li>ポイント施策で一番注意すべきなのは、<strong>本来継続していた加盟店にもポイントを払ってしまうこと</strong>です。</li>
+      <li>最初は低めのポイント設定で開始し、実際の継続率改善を見ながらポイント単価を調整することを推奨します。</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+// ── 業種プリセット ──
+const CATEGORY_PRESETS = {
+  kaitori: { sales: 3500000, label: '買取' },
+  fuyo:    { sales: 6400000, label: '不用品' },
+  osouji:  { sales: 1000000, label: 'おそうじ' },
+  gaiheki: { sales: 1000000, label: '外壁' },
+  sentei:  { sales: 1000000, label: '剪定' },
+};
+let currentCategory = 'kaitori';
+
+function setCategory(key) {
+  currentCategory = key;
+  document.querySelectorAll('.seg-btn').forEach(b => {
+    const fn = b.getAttribute('onclick') || '';
+    b.classList.toggle('active', fn.includes("'" + key + "'"));
+  });
+  document.getElementById('initialSales').value = CATEGORY_PRESETS[key].sales;
+  saveState();
+  recalc();
+}
+
+// ── 施策データ（動的） ──
+let measureIdSeq = 0;
+let measures = []; // [{id, name, type:'point'|'rate', pt, count, contrib, rate}]
+
+function defaultMeasures() {
+  measures = [
+    { id: ++measureIdSeq, name: '成約時インセンティブ',     type: 'point', pt: 1500, count: 10,  contrib: 3.0, rate: 0 },
+    { id: ++measureIdSeq, name: '現調時インセンティブ',       type: 'point', pt: 200,  count: 50,  contrib: 1.0, rate: 0 },
+    { id: ++measureIdSeq, name: '4ヶ月目以降の利用額還元',   type: 'rate',  pt: 0,    count: 0,   contrib: 3.0, rate: 3 },
+    { id: ++measureIdSeq, name: '管理画面入力',               type: 'point', pt: 50,   count: 100, contrib: 1.0, rate: 0 },
+    { id: ++measureIdSeq, name: 'アンケート回答',             type: 'point', pt: 300,  count: 20,  contrib: 0.5, rate: 0 },
+    { id: ++measureIdSeq, name: '業者インタビュー参加',       type: 'point', pt: 2000, count: 5,   contrib: 1.5, rate: 0 },
+  ];
+}
+
+
+const RETENTION_SIMS = [1, 3, 5, 10, 15, 20, 30];
+
+// ── テーブル描画 ──
+function renderMeasuresTable() {
+  const tbody = document.getElementById('measuresBody');
+  tbody.innerHTML = '';
+  measures.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.dataset.mid = m.id;
+
+    const ptCell = m.type === 'point'
+      ? `<input class="measure-input" style="width:80px" data-mid="${m.id}" data-field="pt" type="number" value="${m.pt}" min="0"> pt`
+      : `<input class="measure-input" style="width:60px" data-mid="${m.id}" data-field="rate" type="number" value="${m.rate}" min="0" step="0.1"> %`;
+
+    const countCell = m.type === 'point'
+      ? `<input class="measure-input" style="width:70px" data-mid="${m.id}" data-field="count" type="number" value="${m.count}" min="0"> 件`
+      : `<span style="color:var(--text-muted);font-size:12px">自動</span>`;
+
+    tr.innerHTML = `
+      <td><input class="measure-input measure-name-input" data-mid="${m.id}" data-field="name" type="text" value="${m.name}" style="width:140px"></td>
+      <td>
+        <div class="type-toggle">
+          <button class="type-btn ${m.type==='point'?'active':''}" onclick="setType(${m.id},'point')">pt</button>
+          <button class="type-btn ${m.type==='rate'?'active':''}" onclick="setType(${m.id},'rate')">%</button>
+        </div>
+      </td>
+      <td>${ptCell}</td>
+      <td>${countCell}</td>
+      <td><input class="measure-input" style="width:60px" data-mid="${m.id}" data-field="contrib" type="number" value="${m.contrib}" min="0" step="0.1"> %</td>
+      <td id="mc-cost-${m.id}">—</td>
+      <td id="mc-gross-${m.id}">—</td>
+      <td id="mc-profit-${m.id}">—</td>
+      <td id="mc-roi-${m.id}">—</td>
+      <td><button class="del-btn" onclick="deleteMeasure(${m.id})" title="削除">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // bind inputs
+  document.querySelectorAll('.measure-input').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const mid = +e.target.dataset.mid;
+      const field = e.target.dataset.field;
+      if (!mid || !field) return;
+      const m = measures.find(x => x.id === mid);
+      if (!m) return;
+      if (field === 'name') m.name = e.target.value;
+      else if (field === 'pt') m.pt = +e.target.value || 0;
+      else if (field === 'count') m.count = +e.target.value || 0;
+      else if (field === 'contrib') m.contrib = +e.target.value || 0;
+      else if (field === 'rate') m.rate = +e.target.value || 0;
+      recalcOutputCells();
+      saveState();
+    });
+  });
+}
+
+function setType(mid, type) {
+  const m = measures.find(x => x.id === mid);
+  if (!m || m.type === type) return;
+  m.type = type;
+  renderMeasuresTable();
+  recalcOutputCells();
+  saveState();
+}
+
+function addMeasureRow() {
+  measures.push({ id: ++measureIdSeq, name: '新しい施策', type: 'point', pt: 0, count: 0, contrib: 0, rate: 0 });
+  renderMeasuresTable();
+  recalcOutputCells();
+  saveState();
+}
+
+function deleteMeasure(mid) {
+  if (measures.length <= 1) return;
+  measures = measures.filter(x => x.id !== mid);
+  renderMeasuresTable();
+  recalcOutputCells();
+  saveState();
+}
+
+// ── 基本値読み取り ──
+function getBase() {
+  const sales = +document.getElementById('initialSales').value || 0;
+  const ret   = (+document.getElementById('retentionImprovement').value || 0) / 100;
+  return {
+    sales,
+    gm:      (+document.getElementById('grossMarginRate').value || 0) / 100,
+    ret,
+    pv:      +document.getElementById('pointValue').value || 1,
+    budget:  (+document.getElementById('pointBudgetLimit').value || 0) / 100,
+    usage4m: Math.round(sales * ret),
+  };
+}
+
+function mCost(m, b) {
+  if (m.type === 'point') return m.pt * m.count * b.pv;
+  return b.usage4m * (m.rate / 100);
+}
+
+// ── フォーマット ──
+function yen(v) { const a = Math.round(Math.abs(v)); return (v < 0 ? '−' : '') + '¥' + a.toLocaleString('ja-JP'); }
+function pct(v, d=1) { return v.toFixed(d) + '%'; }
+function roiStr(r) { return !isFinite(r) ? '∞' : r.toFixed(2) + 'x'; }
+function cc(v) { return v > 0 ? 'green' : v < 0 ? 'red' : ''; }
+function tag(v) { return `<span class="tag ${v>0?'green':'red'}">${v>0?'● 黒字':'● 赤字'}</span>`; }
+
+// ── 施策行の出力セルだけ更新 ──
+function recalcOutputCells() {
+  const b = getBase();
+
+  // usage4m display
+  const u4m = document.getElementById('usageAmount4m-display');
+  if (u4m) u4m.textContent = b.usage4m.toLocaleString('ja-JP');
+
+  let totalCost = 0, totalContrib = 0, totalGross = 0;
+
+  measures.forEach(m => {
+    const cost    = mCost(m, b);
+    const gross   = b.sales * (m.contrib / 100) * b.gm;
+    const profit  = gross - cost;
+    const roi     = cost > 0 ? gross / cost : Infinity;
+
+    totalCost    += cost;
+    totalContrib += m.contrib;
+    totalGross   += gross;
+
+    const ce = document.getElementById(`mc-cost-${m.id}`);
+    const ge = document.getElementById(`mc-gross-${m.id}`);
+    const pe = document.getElementById(`mc-profit-${m.id}`);
+    const re = document.getElementById(`mc-roi-${m.id}`);
+    if (ce) ce.textContent = yen(cost);
+    if (ge) { ge.textContent = yen(gross); ge.className = cc(gross); }
+    if (pe) { pe.textContent = yen(profit); pe.className = cc(profit); }
+    if (re) re.innerHTML = `<span class="tag ${roi>=1?'green':'red'}">${roiStr(roi)}</span>`;
+  });
+
+  const grossIncrease = b.sales * b.ret * b.gm;
+  const totalProfit   = grossIncrease - totalCost;
+  const perPctGross   = b.sales * 0.01 * b.gm;
+  const bep           = perPctGross > 0 ? totalCost / perPctGross : 0;
+  const totRoi        = totalCost > 0 ? totalGross / totalCost : Infinity;
+
+  // total row
+  document.getElementById('tot-contrib').textContent = pct(totalContrib);
+  document.getElementById('tot-cost').textContent    = yen(totalCost);
+  document.getElementById('tot-gross').textContent   = yen(totalGross);
+  const tp = document.getElementById('tot-profit');
+  tp.textContent = yen(totalProfit); tp.className = cc(totalProfit);
+  document.getElementById('tot-roi').innerHTML = `<span class="tag ${totRoi>=1?'green':'red'}">${roiStr(totRoi)}</span>`;
+
+  // summary KPIs
+  document.getElementById('sv-pointCost').textContent   = yen(totalCost);
+  document.getElementById('sv-salesIncrease').textContent = yen(b.sales * b.ret);
+  document.getElementById('sv-grossIncrease').textContent = yen(grossIncrease);
+  const budgetMax = Math.round(grossIncrease * b.budget);
+  document.getElementById('gross-sub').textContent = `継続率改善による ／ 原資上限額 ${budgetMax.toLocaleString('ja-JP')}円`;
+
+  const pvEl = document.getElementById('sv-profitIncrease');
+  pvEl.textContent = yen(totalProfit); pvEl.className = 's-value ' + cc(totalProfit);
+  document.getElementById('sc-profitIncrease').className = 'summary-card ' + (totalProfit > 0 ? 'green' : 'red');
+
+  document.getElementById('sv-bep').textContent = pct(bep);
+  const bepBarPct = Math.min(bep / 30 * 100, 100);
+  const bepBar = document.getElementById('bep-bar');
+  bepBar.style.width = bepBarPct + '%';
+  bepBar.style.background = bep <= b.ret * 100 ? 'var(--green)' : 'var(--red)';
+
+  const vc = document.getElementById('sc-verdict');
+  const vi = document.getElementById('v-icon');
+  const vt = document.getElementById('v-text');
+  const vs = document.getElementById('v-sub');
+  if (totalProfit > 0) {
+    vc.className = 'verdict-card'; vi.textContent = '✅'; vt.textContent = '黒字';
+    vs.textContent = `利益増 ${yen(totalProfit)}`; vt.style.color = 'var(--green)';
+  } else {
+    vc.className = 'verdict-card red-v'; vi.textContent = '❌'; vt.textContent = '赤字';
+    vs.textContent = `損失 ${yen(totalProfit)}`; vt.style.color = 'var(--red)';
+  }
+
+  // 継続率別シミュレーション
+  const simBody = document.getElementById('retentionSimBody');
+  simBody.innerHTML = '';
+  RETENTION_SIMS.forEach(p => {
+    const gInc  = b.sales * (p / 100) * b.gm;
+    const prof  = gInc - totalCost;
+    const isTarget = Math.abs(p - b.ret * 100) < 0.5;
+    const tr = document.createElement('tr');
+    if (isTarget) tr.className = 'highlight-row';
+    tr.innerHTML = `
+      <td>${pct(p, 0)}${isTarget ? ' ⬅ 想定' : ''}</td>
+      <td>${yen(b.sales * p / 100)}</td>
+      <td>${yen(gInc)}</td>
+      <td>${yen(totalCost)}</td>
+      <td class="${cc(prof)}">${yen(prof)}</td>
+      <td>${tag(prof)}</td>
+    `;
+    simBody.appendChild(tr);
+  });
+}
+
+function recalc() { recalcOutputCells(); }
+
+// ── 状態のエンコード・デコード ──
+const STORAGE_KEY = 'pointRoiSimState_v2';
+
+function buildState() {
+  return {
+    base: {
+      initialSales: document.getElementById('initialSales').value,
+      grossMarginRate: document.getElementById('grossMarginRate').value,
+      retentionImprovement: document.getElementById('retentionImprovement').value,
+      pointValue: document.getElementById('pointValue').value,
+      pointBudgetLimit: document.getElementById('pointBudgetLimit').value,
+      category: currentCategory,
+    },
+    measures,
+    measureIdSeq,
+  };
+}
+
+function applyStateObject(state) {
+  if (!state) return false;
+  try {
+    if (state.base) {
+      const b = state.base;
+      if (b.initialSales)         document.getElementById('initialSales').value = b.initialSales;
+      if (b.grossMarginRate)      document.getElementById('grossMarginRate').value = b.grossMarginRate;
+      if (b.retentionImprovement) document.getElementById('retentionImprovement').value = b.retentionImprovement;
+      if (b.pointValue)           document.getElementById('pointValue').value = b.pointValue;
+      if (b.pointBudgetLimit)     document.getElementById('pointBudgetLimit').value = b.pointBudgetLimit;
+      if (b.category) {
+        currentCategory = b.category;
+        document.querySelectorAll('.seg-btn').forEach(btn => {
+          const fn = btn.getAttribute('onclick') || '';
+          btn.classList.toggle('active', fn.includes("'" + b.category + "'"));
+        });
+      }
+    }
+    if (state.measures && Array.isArray(state.measures)) {
+      measures = state.measures;
+      measureIdSeq = state.measureIdSeq || measures.length;
+    }
+    return true;
+  } catch(e) { return false; }
+}
+
+// localStorage保存
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(buildState()));
+  } catch(e) {}
+}
+
+// localStorage復元
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    return applyStateObject(JSON.parse(raw));
+  } catch(e) { return false; }
+}
+
+// URLパラメータから復元
+function loadFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const encoded = params.get('s');
+    if (!encoded) return false;
+    const json = decodeURIComponent(atob(encoded));
+    return applyStateObject(JSON.parse(json));
+  } catch(e) { return false; }
+}
+
+// 共有URLを生成してクリップボードにコピー
+function copyShareUrl() {
+  try {
+    const json = JSON.stringify(buildState());
+    const encoded = btoa(encodeURIComponent(json));
+    const url = window.location.origin + window.location.pathname + '?s=' + encoded;
+    navigator.clipboard.writeText(url).then(() => {
+      const toast = document.getElementById('share-toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    });
+  } catch(e) {
+    alert('コピーに失敗しました。ブラウザの設定をご確認ください。');
+  }
+}
+
+// 基本条件の変更でも保存
+['initialSales','grossMarginRate','retentionImprovement','pointValue','pointBudgetLimit'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => { saveState(); });
+});
+
+// ── 起動：URLパラメータ優先 → localStorage → デフォルト ──
+const restoredFromUrl = loadFromUrl();
+if (!restoredFromUrl) {
+  const restoredFromStorage = loadFromStorage();
+  if (!restoredFromStorage) defaultMeasures();
+}
+renderMeasuresTable();
+recalc();
+</script>
+</body>
+</html>
